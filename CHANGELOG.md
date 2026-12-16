@@ -16,6 +16,7 @@ All changes players can notice are listed here. The format follows [Keep a Chang
 - Phones with this version and phones with 0.2.0 cannot play together: update both.
 - The connection graph opens the connection details, with a button to the debug report. The debug report also tells what kind of connection each player has, without addresses.
 - The privacy policy says what a connection test sends, and that the connection details show addresses on your screen only.
+- When an update of the app is signed with a new key, Android cannot install it over the app: the app now says so and links the download page to install it anew, instead of failing in Android's installer.
 
 ### Fixed
 

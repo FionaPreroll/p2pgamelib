@@ -16,7 +16,7 @@ function setup() {
   return { fake, updates: new AppUpdates({ releases: RELEASE, apk: 'spark-hunt.apk' }, fake) }
 }
 const dialogs = (answer: boolean) => ({ ask: vi.fn(async () => answer), offer: vi.fn() })
-const release = { build: 7, commit: '0123abc', size: null }
+const release = { build: 7, commit: '0123abc', size: null, signer: null }
 
 beforeEach(() => {
   native.app = true

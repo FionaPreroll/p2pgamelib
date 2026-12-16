@@ -5,7 +5,9 @@ import { type PluginListenerHandle, registerPlugin } from '@capacitor/core'
  * CI replaces with every build. The release holds the APK and a `version.json` naming its build
  * (see the README); the app compares that with its own build number, the APK's `versionCode`,
  * and, if the player wants, downloads the new APK and hands it to Android's installer
- * (AppUpdaterPlugin, android/). Android installs it only if it is signed with the same key.
+ * (AppUpdaterPlugin, android/). Android installs it only if it is signed with the same key: where
+ * the release is signed with another key, as after the app moved to a new one, the player is told
+ * to install the app anew instead (`reinstall`).
  *
  * The native side is checked like any other source: every answer and event is read field by
  * field. It reads and downloads only from the releases named in the app's Capacitor config, so
@@ -29,7 +31,11 @@ export interface Network {
 
 /** The native side, as AppUpdaterPlugin.java offers it. */
 export interface UpdaterNative {
-  info(): Promise<{ build: number; name: string }>
+  /**
+   * The app installed: its build number and name, and the SHA-256 of its signing certificate,
+   * lowercase hex, where Android tells it.
+   */
+  info(): Promise<{ build: number; name: string; signer?: string }>
   fetchText(options: { url: string }): Promise<{ text: string }>
   /** Downloads a build, going on from what an earlier download left; rejects "paused". */
   download(options: { url: string; build: number }): Promise<void>
@@ -42,7 +48,10 @@ export interface UpdaterNative {
   downloaded(): Promise<{ build: number }>
   /** Whether the app may hand APKs to the installer, without opening any setting. */
   canInstall(): Promise<{ allowed: boolean }>
-  /** Hands the APK to Android's installer: as a session, which tells how it goes, or not. */
+  /**
+   * Hands the APK to Android's installer: as a session, which tells how it goes, or not. Rejects
+   * with the code "signer" if the APK is signed with another key than the app installed.
+   */
   install(): Promise<{ way?: string }>
   addListener(
     event: 'progress' | 'install',
@@ -64,23 +73,50 @@ export interface Release {
   readonly commit: string
   /** The APK's size in bytes, or null where the release does not say. */
   readonly size: number | null
+  /**
+   * The SHA-256 of the APK's signing certificate, lowercase hex, or null where the release does
+   * not say.
+   */
+  readonly signer: string | null
 }
 
 /** The largest APK the app downloads, as AppUpdaterPlugin.java allows. */
 export const MAX_APK_BYTES = 200 * 1024 * 1024
 
+/** A certificate's SHA-256, as releases and the native side name it: 64 lowercase hex digits. */
+const SIGNER = /^[0-9a-f]{64}$/
+
+/** A signer, if it is a sound one. */
+function signerOf(value: unknown): string | null {
+  return typeof value === 'string' && SIGNER.test(value) ? value : null
+}
+
+/**
+ * Whether a release is signed with another key than the app installed, so that Android will not
+ * install it over the app: only when both are known.
+ */
+export function signerChanged(installed: unknown, release: Release): boolean {
+  const own = signerOf(installed)
+  return own !== null && release.signer !== null && own !== release.signer
+}
+
 /**
  * The release's version.json, checked: a whole build number above 0 and a commit hash, and the
- * APK's size, if it is a sound one.
+ * APK's size and signer, if they are sound ones.
  */
 export function parseRelease(value: unknown): Release | undefined {
   if (typeof value !== 'object' || value === null) return undefined
-  const { build, commit, size } = value as Record<string, unknown>
+  const { build, commit, size, signer } = value as Record<string, unknown>
   if (!Number.isSafeInteger(build) || (build as number) < 1) return undefined
   if (typeof commit !== 'string' || !/^[0-9a-f]{7,40}$/.test(commit)) return undefined
   const sound =
     Number.isSafeInteger(size) && (size as number) > 0 && (size as number) <= MAX_APK_BYTES
-  return { build: build as number, commit, size: sound ? (size as number) : null }
+  return {
+    build: build as number,
+    commit,
+    size: sound ? (size as number) : null,
+    signer: signerOf(signer),
+  }
 }
 
 /** What Android's installer says about a session (see AppUpdaterPlugin.install). */
@@ -118,13 +154,21 @@ export function parseProgress(value: unknown): Progress | undefined {
   return { done: done as number, total: total as number }
 }
 
-/** What looking for an update found. */
+/**
+ * What looking for an update found: a newer build, or one that is signed with another key, which
+ * the player has to install anew, after uninstalling the app.
+ */
 export type UpdateCheck =
   | { readonly kind: 'newer'; readonly release: Release; readonly installed: number }
+  | { readonly kind: 'reinstall'; readonly release: Release; readonly installed: number }
   | { readonly kind: 'current'; readonly installed: number }
   | { readonly kind: 'failed' }
 
-export type InstallResult = 'installing' | 'permission' | 'paused' | 'failed'
+/**
+ * How `install` went: handed to the installer, waiting for the right to install apps, paused,
+ * failed, or not to be installed over the app, as it is signed with another key.
+ */
+export type InstallResult = 'installing' | 'permission' | 'paused' | 'failed' | 'reinstall'
 
 export interface AppUpdatesOptions {
   /**
@@ -173,10 +217,13 @@ export class AppUpdates {
     return { build: info.build, name: typeof info.name === 'string' ? info.name.slice(0, 100) : '' }
   }
 
-  /** Looks for a newer build in the release. Without internet, or with a broken release: failed. */
+  /**
+   * Looks for a newer build in the release. Without internet, or with a broken release: failed.
+   * A newer build signed with another key than the app installed is `reinstall`.
+   */
   async check(): Promise<UpdateCheck> {
     try {
-      const [{ build }, { text }] = await Promise.all([
+      const [{ build, signer }, { text }] = await Promise.all([
         this.native.info(),
         this.native.fetchText({ url: `${this.options.releases}version.json` }),
       ])
@@ -184,9 +231,12 @@ export class AppUpdates {
       const release = parseRelease(JSON.parse(text))
       if (!release) throw new Error('version.json is not sound')
       this.log(`installed build ${build}, release build ${release.build}`)
-      return release.build > build
-        ? { kind: 'newer', release, installed: build }
-        : { kind: 'current', installed: build }
+      if (release.build <= build) return { kind: 'current', installed: build }
+      if (signerChanged(signer, release)) {
+        this.log('the release is signed with another key')
+        return { kind: 'reinstall', release, installed: build }
+      }
+      return { kind: 'newer', release, installed: build }
     } catch (error) {
       this.log(`no update information: ${describe(error)}`)
       return { kind: 'failed' }
@@ -194,12 +244,13 @@ export class AppUpdates {
   }
 
   /**
-   * The release, if it is newer than the app installed; null if not, and also when there is no
-   * internet or anything else fails, so that the app always starts as usual.
+   * The release, if it is newer than the app installed, also one to install anew; null if not,
+   * and also when there is no internet or anything else fails, so that the app always starts as
+   * usual. `check` tells the two apart.
    */
   async available(): Promise<Release | null> {
     const check = await this.check()
-    return check.kind === 'newer' ? check.release : null
+    return check.kind === 'newer' || check.kind === 'reinstall' ? check.release : null
   }
 
   /**
@@ -207,12 +258,19 @@ export class AppUpdates {
    * which asks the player. A download goes on from what an earlier one left. `paused`: the player
    * paused it (`pause`), and calling this again goes on. `permission`: Android first wants the
    * player to allow the app to install apps, in the settings that have just opened;
-   * `continueInstall` goes on from there, without downloading again.
+   * `continueInstall` goes on from there, without downloading again. `reinstall`: the release is
+   * signed with another key than the app installed, so Android would refuse it; nothing is
+   * downloaded when the release names its signer.
    */
   async install(
     release: Release,
     onProgress: (progress: Progress) => void,
   ): Promise<InstallResult> {
+    const own = (await this.native.info().catch(() => null))?.signer
+    if (signerChanged(own, release)) {
+      this.log('not installed: the release is signed with another key')
+      return 'reinstall'
+    }
     if (!(await this.isDownloaded(release))) {
       const listener = await this.native
         .addListener('progress', (value) => {
@@ -304,7 +362,8 @@ export class AppUpdates {
       return 'installing'
     } catch (error) {
       this.log(`not installed: ${describe(error)}`)
-      return (error as { code?: unknown })?.code === 'permission' ? 'permission' : 'failed'
+      const code = (error as { code?: unknown })?.code
+      return code === 'permission' ? 'permission' : code === 'signer' ? 'reinstall' : 'failed'
     }
   }
 
@@ -320,6 +379,11 @@ export interface StartDialogs {
   ask(): Promise<boolean>
   /** Offers a newer version. */
   offer(release: Release): void
+  /**
+   * Tells the player that the newer version is signed with another key: to get it, uninstall the
+   * app and install it anew. Without it, `offer` is shown, which says so when installing.
+   */
+  reinstall?(release: Release): void
 }
 
 /** Where the app keeps the player's answer: the game's own settings. */
@@ -343,6 +407,7 @@ export async function updateOnStart(
 ): Promise<void> {
   if (!choice.asked()) choice.answer(await dialogs.ask())
   if (!choice.enabled()) return
-  const release = await updates.available()
-  if (release) dialogs.offer(release)
+  const check = await updates.check()
+  if (check.kind === 'reinstall' && dialogs.reinstall) dialogs.reinstall(check.release)
+  else if (check.kind === 'newer' || check.kind === 'reinstall') dialogs.offer(check.release)
 }

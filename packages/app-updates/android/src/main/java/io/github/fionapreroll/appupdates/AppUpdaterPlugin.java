@@ -8,6 +8,9 @@ import android.content.Context;
 import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -33,12 +36,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 /**
  * Updates the app from its GitHub release, for @fionapreroll/app-updates (src/index.ts): reads the installed build number,
  * reads the release's version.json, downloads the new APK and hands it to Android's package
  * installer. The installer asks the player, and takes the APK only if it is signed with the same
- * key as the app installed.
+ * key as the app installed: an APK signed with another key, as after the app moved to a new one,
+ * is not handed over, so that the app can tell the player to install it anew instead.
  *
  * A download can be paused and goes on where it stopped, also after the app was closed: the part
  * downloaded so far is kept per build, and the rest asked for with an HTTP range.
@@ -73,15 +78,19 @@ public class AppUpdaterPlugin extends Plugin {
     private final AtomicBoolean pausing = new AtomicBoolean(false);
     private final AtomicBoolean downloading = new AtomicBoolean(false);
 
-    /** The build number and name of the app installed. */
+    /**
+     * The build number and name of the app installed, and the SHA-256 of its signing certificate
+     * ("" where Android does not tell).
+     */
     @PluginMethod
     public void info(PluginCall call) {
         try {
-            PackageInfo info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            PackageInfo info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), SIGNERS);
             long build = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
             JSObject result = new JSObject();
             result.put("build", build);
             result.put("name", info.versionName);
+            result.put("signer", signer(info));
             call.resolve(result);
         } catch (Exception e) {
             call.reject("No package info", e);
@@ -268,6 +277,11 @@ public class AppUpdaterPlugin extends Plugin {
             call.reject("Nothing downloaded", "nothing-downloaded");
             return;
         }
+        if (UpdateRules.signerChanged(installedSigner(), apkSigner(apk))) {
+            // Android would refuse it, with a message players cannot act on.
+            call.reject("Signed with another key than the app installed", "signer");
+            return;
+        }
         execute(() -> {
             try {
                 installWithSession(apk);
@@ -372,6 +386,55 @@ public class AppUpdaterPlugin extends Plugin {
                 getContext().unregisterReceiver(installResults);
             } catch (IllegalArgumentException ignored) {}
             installResults = null;
+        }
+    }
+
+    /** What PackageManager must read for `signer`. */
+    @SuppressWarnings("deprecation")
+    private static final int SIGNERS =
+        Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+
+    private String installedSigner() {
+        try {
+            return signer(getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), SIGNERS));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String apkSigner(File apk) {
+        try {
+            return signer(getContext().getPackageManager().getPackageArchiveInfo(apk.getPath(), SIGNERS));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * The SHA-256 of a package's current signing certificate, as `apksigner` prints it, or "" where
+     * Android does not tell. With a rotated key, the current one is the last of its history.
+     */
+    @SuppressWarnings("deprecation")
+    private static String signer(PackageInfo info) {
+        if (info == null) return "";
+        Signature[] signatures;
+        if (Build.VERSION.SDK_INT >= 28) {
+            SigningInfo signing = info.signingInfo;
+            if (signing == null) return "";
+            if (signing.hasMultipleSigners()) {
+                signatures = signing.getApkContentsSigners();
+            } else {
+                Signature[] history = signing.getSigningCertificateHistory();
+                signatures = history == null || history.length == 0 ? null : new Signature[] {history[history.length - 1]};
+            }
+        } else {
+            signatures = info.signatures;
+        }
+        if (signatures == null || signatures.length == 0) return "";
+        try {
+            return UpdateRules.sha256Hex(MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray()));
+        } catch (Exception e) {
+            return "";
         }
     }
 

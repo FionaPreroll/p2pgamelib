@@ -3,12 +3,17 @@ import type { Network, UpdaterNative } from './index.ts'
 /**
  * AppUpdaterPlugin without a phone, for tests of games: `FakeUpdater` plays the native side, with
  * an installed build, a release, a download the test lets finish, fail or pause, the right to
- * install apps, and Android's installer, whose answers the test sends. Give it to
+ * install apps, the keys the app and the APK are signed with, and Android's installer, whose
+ * answers the test sends. Give it to
  * `new AppUpdates(options, fake)`.
  */
 export class FakeUpdater implements UpdaterNative {
   /** The app installed. */
   installedBuild = 5
+  /** The SHA-256 of the installed app's certificate, or undefined where Android does not tell. */
+  installedSigner: string | undefined = undefined
+  /** The SHA-256 of the downloaded APK's certificate; another than the app's is refused. */
+  apkSigner: string | undefined = undefined
   /** The release's version.json, or an error to throw, as without internet. */
   release: string | Error = '{"build":7,"commit":"0123abc"}'
   /** The build of the APK downloaded, or -1. */
@@ -33,7 +38,11 @@ export class FakeUpdater implements UpdaterNative {
 
   async info() {
     this.calls.push({ method: 'info' })
-    return { build: this.installedBuild, name: `${this.installedBuild}-test` }
+    return {
+      build: this.installedBuild,
+      name: `${this.installedBuild}-test`,
+      ...(this.installedSigner === undefined ? {} : { signer: this.installedSigner }),
+    }
   }
 
   async fetchText(options: { url: string }) {
@@ -101,6 +110,9 @@ export class FakeUpdater implements UpdaterNative {
     this.calls.push({ method: 'install' })
     if (!this.allowed) throw Object.assign(new Error('Not allowed'), { code: 'permission' })
     if (this.cached < 0) throw Object.assign(new Error('Nothing downloaded'), { code: 'nothing' })
+    if (this.apkSigner && this.installedSigner && this.apkSigner !== this.installedSigner) {
+      throw Object.assign(new Error('Signed with another key'), { code: 'signer' })
+    }
     return { way: 'session' }
   }
 

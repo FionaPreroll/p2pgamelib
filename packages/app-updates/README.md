@@ -7,6 +7,7 @@ Updates for Android apps made with [Capacitor](https://capacitorjs.com/), from t
 - **The dialog says what the download costs**: its size, and a warning on mobile data or another metered connection. It shows the progress, pauses and resumes.
 - **Android's installer** gets the APK as an installer session, which reports back: when it waits for the player's confirmation, when the update is in, when the player said no, or why it failed. Where no session can be made, the APK is opened with the installer the old way. The first time, Android wants the player to allow the app to install apps: the plugin opens that setting, and installing goes on by itself when the player comes back, without downloading again.
 - **Only the app's own releases**, named in its Capacitor config, are read and downloaded from, over HTTPS; the page cannot name any other place. Android installs an update only if it is signed with the same key as the app installed, so every build must be signed alike.
+- **A new key** is told, not failed at: where `version.json` names the APK's signer (`"signer"`, the SHA-256 of its certificate in lowercase hex, as `apksigner verify --print-certs` prints it without colons) and it is not the app's, the app says that the new version has to be installed anew, after uninstalling the app, and links the release page, without downloading it. Where the release names no signer, the plugin compares the downloaded APK's certificate with the app's before handing it to Android's installer.
 
 In a browser there is no native side: looking for updates fails quietly, and a game simply does not offer them there.
 
@@ -45,13 +46,15 @@ npx cap sync android
 
 ```ts
 import { AppUpdates, updateOnStart } from '@fionapreroll/app-updates'
-import { askAboutUpdates, offerUpdate } from '@fionapreroll/app-updates/dialog'
+import { askAboutUpdates, offerReinstall, offerUpdate } from '@fionapreroll/app-updates/dialog'
 
 const updates = new AppUpdates({
   releases: 'https://github.com/<owner>/<repository>/releases/latest/download/',
   apk: 'my-game.apk',
   log: (line) => console.debug(line), // optional: builds and outcomes, nothing else
 })
+// Where players download the APK themselves.
+const releasePage = 'https://github.com/<owner>/<repository>/releases/tag/android-latest'
 
 // At the start of the app: ask once, then look at every start if the player said yes.
 await updateOnStart(
@@ -63,12 +66,14 @@ await updateOnStart(
   },
   {
     ask: () => askAboutUpdates(t),
-    offer: (release) => offerUpdate(updates, release, t),
+    offer: (release) => offerUpdate(updates, release, t, { releasePage }),
+    // A newer version signed with another key: uninstall, then install anew from the page.
+    reinstall: (release) => offerReinstall(release, t, { releasePage }),
   },
 )
 
 // From the settings: look now.
-const check = await updates.check() // { kind: 'newer', release, installed } | 'current' | 'failed'
+const check = await updates.check() // { kind: 'newer' | 'reinstall', release, installed } | 'current' | 'failed'
 if (check.kind === 'newer') offerUpdate(updates, check.release, t, { language: 'de' })
 ```
 

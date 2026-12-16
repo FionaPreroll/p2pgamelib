@@ -62,7 +62,7 @@ test('the start screen speaks of the website on the website', async ({ browser }
   await android.goto('./')
   await expect(android.getByRole('link', { name: 'download it from GitHub' })).toHaveAttribute(
     'href',
-    'https://github.com/FionaPreroll/vibe-p2pgame/releases/tag/android-latest',
+    'https://github.com/FionaPreroll/vibe-p2pgame/releases/latest',
   )
 })
 

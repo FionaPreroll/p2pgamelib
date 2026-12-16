@@ -13,6 +13,7 @@ All changes players can notice are listed here. The format follows [Keep a Chang
 
 ### Changed
 
+- The Android app comes out with game versions only: each version is a release of its own on GitHub, and the app's updates offer the next version instead of every new build. The website's link to the app leads to the newest version.
 - Phones with this version and phones with 0.2.0 cannot play together: update both.
 - The connection graph opens the connection details, with a button to the debug report. The debug report also tells what kind of connection each player has, without addresses.
 - The privacy policy says what a connection test sends, and that the connection details show addresses on your screen only.

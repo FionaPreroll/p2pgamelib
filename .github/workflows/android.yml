@@ -1,23 +1,15 @@
 name: Android
 
-# Builds the Android app (Capacitor) as an installable debug APK, on every push to main and every
-# pull request, or by hand from the Actions tab. The APK is kept as the run's artifact; from main,
-# it also goes to the release "Spark Hunt for Android", at a download link that never changes:
-# https://github.com/FionaPreroll/vibe-p2pgame/releases/latest/download/spark-hunt.apk
-# Beside it, version.json names the build, for the app's in-app updates.
+# Builds and tests the Android app (Capacitor) on every push to main and every pull request, or by
+# hand from the Actions tab: a debug APK, kept as the run's artifact, the unsigned release build,
+# and the Java tests with coverage. It publishes nothing and never sees the signing key: game
+# versions are released by android-release.yml, from their tags.
 
 on:
   push:
     branches: [main]
-    # A game version (see "Changelog and game versions" in the README): its APK as a release too.
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
-    inputs:
-      release_version:
-        description: Also release the version in package.json as "Spark Hunt x.y.z", tagged vx.y.z (on main)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -62,6 +54,13 @@ jobs:
           disable_search: true
           files: packages/app-updates/android/build/reports/coverage/test/debug/report.xml,packages/p2p-nearby/android/build/reports/coverage/test/debug/report.xml
           fail_ci_if_error: true
+      # What android-release.yml builds for a version: the release build type, unsigned, as it
+      # must have no signingConfig.
+      - name: Build the unsigned release APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease --no-daemon
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
       - run: mv android/app/build/outputs/apk/debug/app-debug.apk spark-hunt.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -69,119 +68,3 @@ jobs:
           path: spark-hunt.apk
           retention-days: 30
           if-no-files-found: error
-
-  release:
-    # Builds of main only: pull requests and hand-started runs on other branches publish nothing.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: apk
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: android-release
-      cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: android-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: spark-hunt-apk
-      - name: Skip if main has moved on, or a newer build is out
-        id: current
-        run: |
-          head=$(git ls-remote origin refs/heads/main | cut -f1)
-          # The build in the release now: a run started later, such as one by hand on the same
-          # commit, may have finished first, and an older build must not replace it.
-          published=$(gh release download "$TAG" --pattern version.json --output - 2>/dev/null |
-            node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
-              try { console.log(Number(JSON.parse(s).build) || 0) } catch { console.log(0) } })')
-          if [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::notice::main is at $head now; its own run publishes that build instead."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          elif [ "${published:-0}" -gt "$GITHUB_RUN_NUMBER" ]; then
-            echo "::notice::Build $published is out already, newer than this build $GITHUB_RUN_NUMBER."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish the release
-        if: steps.current.outputs.publish == 'true'
-        run: |
-          cat > notes.md <<NOTES
-          The newest build of Spark Hunt for Android, from commit ${GITHUB_SHA::7} (build ${GITHUB_RUN_NUMBER}). This release is replaced with every change to \`main\`.
-
-          **Installing:** download \`spark-hunt.apk\` below and open it on the phone; Android asks once to allow installing apps from that source. A newer APK installs over an older one and keeps the game's settings.
-
-          **Before going out:** start the app once with internet, so that Google's QR scanner can download its module.
-
-          This is a debug build, signed with the project's debug key: for testing and playing with friends, not for the Play Store.
-          NOTES
-          # What the app compares with its own build number to find updates (@fionapreroll/app-updates).
-          printf '{"build":%s,"commit":"%s","size":%s}\n' "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$(stat -c %s spark-hunt.apk)" > version.json
-          # The tag follows main: it always names the commit of the APK in the release.
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push -f origin "refs/tags/$TAG"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" spark-hunt.apk version.json --clobber
-            gh release edit "$TAG" --title "Spark Hunt for Android" --notes-file notes.md --latest
-          else
-            gh release create "$TAG" spark-hunt.apk version.json --title "Spark Hunt for Android" --notes-file notes.md --latest
-          fi
-
-  version-release:
-    # A game version: its APK as a release of its own, "Spark Hunt X.Y.Z", with the version's
-    # changelog, tagged vX.Y.Z. Either the tag was pushed, or the workflow was run by hand on main
-    # with release_version, and the release makes the tag. It is never marked latest: the app's
-    # updates follow the release "Spark Hunt for Android" above, whose address must keep naming
-    # the newest build of main.
-    if: >-
-      startsWith(github.ref, 'refs/tags/v') ||
-      (github.event_name == 'workflow_dispatch' && inputs.release_version && github.ref == 'refs/heads/main')
-    needs: apk
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: spark-hunt-apk
-      - name: Publish the release
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          tag="v$version"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($version)"
-            exit 1
-          fi
-          if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-            echo "::error::$tag exists already: raise the version in package.json first"
-            exit 1
-          fi
-          # The version's section of the changelog, without its heading.
-          awk -v heading="## [$version] - " '
-            index($0, heading) == 1 { on = 1; next }
-            on && (/^## / || /^\[/) { exit }
-            on { print }
-          ' CHANGELOG.md > changes.md
-          if ! grep -q '[^[:space:]]' changes.md; then
-            echo "::error::CHANGELOG.md has no section for $version"
-            exit 1
-          fi
-          {
-            echo "Spark Hunt $version for Android, from commit ${GITHUB_SHA::7} (build ${GITHUB_RUN_NUMBER}). The newest build is always in the release _Spark Hunt for Android_; the website is always the newest."
-            echo
-            echo "**Installing:** download \`spark-hunt-$version.apk\` below and open it on the phone; Android asks once to allow installing apps from that source. A newer APK installs over an older one and keeps the game's settings. This is a debug build, signed with the project's debug key."
-            cat changes.md
-          } > notes.md
-          mv spark-hunt.apk "spark-hunt-$version.apk"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "spark-hunt-$version.apk" --clobber
-            gh release edit "$tag" --title "Spark Hunt $version" --notes-file notes.md --latest=false
-          else
-            gh release create "$tag" "spark-hunt-$version.apk" --target "$GITHUB_SHA" --title "Spark Hunt $version" --notes-file notes.md --latest=false
-          fi

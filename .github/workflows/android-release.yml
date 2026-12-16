@@ -1,0 +1,230 @@
+# Releases a game version of the Android app: the release "Spark Hunt x.y.z" with spark-hunt.apk
+# and version.json, from the tag vx.y.z. Made from templates/android-release.yml of
+# FionaPreroll/fdroid; the standard behind it is docs/app-release-standard.md there.
+#
+# Two jobs:
+#   build    builds an UNSIGNED release APK. It never sees the signing key, so nothing from the
+#            repository (Gradle, plugins, npm packages) can read it.
+#   release  runs in the environment android-release, which holds the key. It checks out nothing
+#            and runs no code from the repository: it signs with apksigner from the runner's
+#            Android SDK, checks that the APK carries the expected certificate, publishes the
+#            release and notifies the F-Droid repo.
+#
+# Only version tags publish: no build of main does. This workflow deliberately has no
+# pull_request trigger; pull requests are built and tested by ci.yml and android.yml, which have
+# no access to the environment. What keeps the key safe is the environment's deployment rule
+# (only main and the tags v*, which a tag ruleset protects), not the `if:` below.
+#
+# Needs in this repository: the environment android-release with the secrets
+#   ANDROID_KEYSTORE_BASE64    the app's keystore (PKCS12), base64
+#   ANDROID_KEYSTORE_PASSWORD  its password (also the key's password)
+#   ANDROID_KEY_ALIAS          the key's alias
+#   FDROID_DISPATCH_TOKEN      optional: tells the F-Droid repo at once
+# (never as repository or organization secrets) and the variable
+#   ANDROID_SIGNER_SHA256      SHA-256 of the app's signing certificate, lowercase hex without
+#                              colons, also in the environment, so it is as protected as the key
+name: Android release
+
+on:
+  push:
+    tags: ["v*"]
+  # On a tag, the same as its push; on a branch, only builds the unsigned APK.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  APK_NAME: spark-hunt.apk
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The build tools need no token; none is left in .git/config.
+          persist-credentials: false
+      # A tampered gradle-wrapper.jar would run in this job and end up in the APK that the
+      # release job signs.
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # The version from package.json, which a tag must name. versionCode must grow with every
+      # release: MAJOR·10000 + MINOR·100 + PATCH, so 0.3.0 is 300, above every build number of
+      # the earlier builds of main.
+      - name: Version and versionCode
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::package.json's version $version is not x.y.z"
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          if [ "$minor" -ge 100 ] || [ "$patch" -ge 100 ]; then
+            echo "::error::versionCode needs minor and patch below 100"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($version)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))" >> "$GITHUB_OUTPUT"
+
+      # The release's notes: the version's section of the changelog, without its heading.
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v heading="## [$VERSION] - " '
+            index($0, heading) == 1 { on = 1; next }
+            on && (/^## / || /^\[/) { exit }
+            on { print }
+          ' CHANGELOG.md > changes.md
+          if ! grep -q '[^[:space:]]' changes.md; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error::CHANGELOG.md has no section for $VERSION"
+              exit 1
+            fi
+            echo "(No section for $VERSION in CHANGELOG.md yet.)" > changes.md
+          fi
+          # The paragraph on the new key may go once no one has the debug builds anymore.
+          {
+            echo "Spark Hunt $VERSION for Android, from commit ${GITHUB_SHA::7}. The website is always the newest."
+            echo
+            echo "**Installing:** download \`$APK_NAME\` below and open it on the phone; Android asks once to allow installing apps from that source. A newer version installs over an older one and keeps the game's settings."
+            echo
+            echo "**New signing key:** the app is now a release build, signed with a key of its own. The earlier APKs (the release _Spark Hunt for Android_ and Spark Hunt 0.2.0) were debug builds, signed with another key, and Android does not install this version over them: uninstall Spark Hunt once, then install this APK. The game's settings on that phone are lost."
+            cat changes.md
+          } > notes.md
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm android:sync
+
+      # The release build type has NO signingConfig, so Gradle writes app-release-unsigned.apk.
+      - name: Build the unsigned release APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: |
+          VERSION_NAME="$VERSION_NAME-${GITHUB_SHA::7}" ./gradlew assembleRelease --no-daemon
+          mv app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/unsigned.apk"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-apk
+          path: |
+            unsigned.apk
+            notes.md
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    needs: build
+    # Only a convenience: the environment's deployment rule is what enforces it.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-release
+    permissions:
+      contents: write
+    concurrency:
+      group: android-release
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      VERSION_CODE: ${{ needs.build.outputs.code }}
+    steps:
+      # A game version is a commit of main: a tag on a commit of any other branch is refused.
+      - name: Check that the tag is on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          status="$(gh api "repos/$GH_REPO/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$status" in
+            identical | behind) echo "$GITHUB_REF_NAME is on main" ;;
+            *) echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) is not on main ($status)"; exit 1 ;;
+          esac
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-apk
+
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          [ -n "$KEYSTORE" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] \
+            || { echo "::error::Signing secrets missing in the environment android-release"; exit 1; }
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          ks="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$ks"
+          "$tools/apksigner" sign --ks "$ks" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEYSTORE_PASSWORD \
+            --out "$APK_NAME" unsigned.apk
+          rm -f "$ks"
+
+      # Refuses to publish an APK signed with any other key, such as a debug key that slipped in.
+      - name: Check the signing certificate
+        env:
+          EXPECTED: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          got="$("$tools/apksigner" verify --print-certs "$APK_NAME" \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          echo "Signed with $got"
+          [ -n "$EXPECTED" ] || { echo "::error::Variable ANDROID_SIGNER_SHA256 missing in the environment android-release"; exit 1; }
+          [ "$got" = "$EXPECTED" ] || { echo "::error::Expected $EXPECTED"; exit 1; }
+
+      # One release per version, marked latest: the app's updates (@fionapreroll/app-updates)
+      # read .../releases/latest/download/version.json and spark-hunt.apk. version.json's build
+      # is the APK's versionCode, which the app compares with its own; its signer, checked above,
+      # lets an app signed with another key tell the player to install anew.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNER: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          printf '{"build":%s,"commit":"%s","size":%s,"signer":"%s"}\n' "$VERSION_CODE" "$GITHUB_SHA" "$(stat -c %s "$APK_NAME")" "$SIGNER" > version.json
+          title="Spark Hunt $VERSION"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK_NAME" version.json --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md --latest
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK_NAME" version.json --verify-tag \
+              --title "$title" --notes-file notes.md --latest
+          fi
+
+      - name: Notify the F-Droid repo
+        env:
+          GH_TOKEN: ${{ secrets.FDROID_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No FDROID_DISPATCH_TOKEN: the F-Droid repo picks the release up within the hour."
+            exit 0
+          fi
+          gh api repos/FionaPreroll/fdroid/dispatches -f event_type=app-released \
+            -f "client_payload[repo]=$GITHUB_REPOSITORY" \
+            || echo "::warning::F-Droid repo not notified"

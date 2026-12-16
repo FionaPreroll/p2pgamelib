@@ -199,13 +199,15 @@ jobs:
 
       # One release per version, marked latest: the app's updates (@fionapreroll/app-updates)
       # read .../releases/latest/download/version.json and spark-hunt.apk. version.json's build
-      # is the APK's versionCode, which the app compares with its own.
+      # is the APK's versionCode, which the app compares with its own; its signer, checked above,
+      # lets an app signed with another key tell the player to install anew.
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SIGNER: ${{ vars.ANDROID_SIGNER_SHA256 }}
         run: |
-          printf '{"build":%s,"commit":"%s","size":%s}\n' "$VERSION_CODE" "$GITHUB_SHA" "$(stat -c %s "$APK_NAME")" > version.json
+          printf '{"build":%s,"commit":"%s","size":%s,"signer":"%s"}\n' "$VERSION_CODE" "$GITHUB_SHA" "$(stat -c %s "$APK_NAME")" "$SIGNER" > version.json
           title="Spark Hunt $VERSION"
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$APK_NAME" version.json --clobber

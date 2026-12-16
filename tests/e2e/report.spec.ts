@@ -13,7 +13,7 @@ test('the settings make a debug report to read, copy and send', async ({ browser
   expect(text).toContain('[app] start: browser')
   await expect(page.getByRole('link', { name: 'Report on GitHub' })).toHaveAttribute(
     'href',
-    /^https:\/\/github\.com\/FionaPreroll\/vibe-p2pgame\/issues\/new\?title=Debug%20report&body=/,
+    /^https:\/\/github\.com\/FionaPreroll\/p2pgamelib\/issues\/new\?title=Debug%20report&body=/,
   )
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('button', { name: 'Copy' }).click()

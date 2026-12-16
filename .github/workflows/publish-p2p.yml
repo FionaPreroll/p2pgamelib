@@ -114,7 +114,7 @@ jobs:
             on { print }
           ' "packages/$PACKAGE/CHANGELOG.md" > changes.md
           {
-            echo "\`@fionapreroll/$PACKAGE\` $VERSION, also on [GitHub's npm registry](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/$PACKAGE). To install it without logging in:"
+            echo "\`@fionapreroll/$PACKAGE\` $VERSION, also on [GitHub's npm registry](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/$PACKAGE). To install it without logging in:"
             echo
             echo '```bash'
             echo "pnpm add https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/fionapreroll-$PACKAGE-$VERSION.tgz"

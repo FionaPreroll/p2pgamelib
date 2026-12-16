@@ -19,7 +19,7 @@ test('the About view shows the changelog and the licenses of other people’s co
   )
   await expect(page.getByRole('link', { name: /Source code/ })).toHaveAttribute(
     'href',
-    'https://github.com/FionaPreroll/vibe-p2pgame',
+    'https://github.com/FionaPreroll/p2pgamelib',
   )
   await expect(page.getByRole('link', { name: 'fipreroll+app@gmail.com' })).toHaveAttribute(
     'href',
@@ -62,7 +62,7 @@ test('the start screen speaks of the website on the website', async ({ browser }
   await android.goto('./')
   await expect(android.getByRole('link', { name: 'download it from GitHub' })).toHaveAttribute(
     'href',
-    'https://github.com/FionaPreroll/vibe-p2pgame/releases/latest',
+    'https://github.com/FionaPreroll/p2pgamelib/releases/latest',
   )
 })
 

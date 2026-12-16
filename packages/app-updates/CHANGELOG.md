@@ -4,6 +4,10 @@ All notable changes to `@fionapreroll/app-updates` are listed here. The format f
 
 ## [Unreleased]
 
+### Changed
+
+- The repository is now FionaPreroll/p2pgamelib: `repository` in `package.json` and the links in the README lead there. Old links still forward.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
@@ -25,6 +29,6 @@ All notable changes to `@fionapreroll/app-updates` are listed here. The format f
 - The releases to read from are named in the app's Capacitor config, so the page cannot name another place.
 - `FakeUpdater` in `@fionapreroll/app-updates/testing`, for tests without a phone.
 
-[Unreleased]: https://github.com/FionaPreroll/vibe-p2pgame/compare/app-updates-v0.2.0...HEAD
-[0.2.0]: https://github.com/FionaPreroll/vibe-p2pgame/compare/app-updates-v0.1.0...app-updates-v0.2.0
-[0.1.0]: https://github.com/FionaPreroll/vibe-p2pgame/releases/tag/app-updates-v0.1.0
+[Unreleased]: https://github.com/FionaPreroll/p2pgamelib/compare/app-updates-v0.2.0...HEAD
+[0.2.0]: https://github.com/FionaPreroll/p2pgamelib/compare/app-updates-v0.1.0...app-updates-v0.2.0
+[0.1.0]: https://github.com/FionaPreroll/p2pgamelib/releases/tag/app-updates-v0.1.0

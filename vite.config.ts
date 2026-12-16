@@ -26,7 +26,7 @@ function buildInfo(): { version: string; commit: string; time: string } {
 
 export default defineConfig(({ mode }) => ({
   define: { __BUILD__: JSON.stringify(buildInfo()) },
-  // Relative asset URLs, so the build runs under any path, such as GitHub Pages' /vibe-p2pgame/.
+  // Relative asset URLs, so the build runs under any path, such as GitHub Pages' /p2pgamelib/.
   base: './',
   // Source maps only for measuring coverage in the browser tests (COVERAGE, see tests/e2e/coverage.ts).
   build: { sourcemap: Boolean(process.env.COVERAGE) },

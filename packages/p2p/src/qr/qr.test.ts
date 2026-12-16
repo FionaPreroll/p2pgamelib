@@ -29,12 +29,12 @@ const OFFER = [
 
 describe('QR codes', () => {
   it('carry a join link with an offer code, and read back unchanged', () => {
-    const link = `https://fionapreroll.github.io/vibe-p2pgame/#o=${pack(fromSdp('offer', OFFER))}`
+    const link = `https://fionapreroll.github.io/p2pgamelib/#o=${pack(fromSdp('offer', OFFER))}`
     expect(scan(link)).toBe(link)
   })
 
   it('stay small enough for a phone camera to read from a screen', () => {
-    const link = `https://fionapreroll.github.io/vibe-p2pgame/#o=${pack(fromSdp('offer', OFFER))}`
+    const link = `https://fionapreroll.github.io/p2pgamelib/#o=${pack(fromSdp('offer', OFFER))}`
     const { version } = encode(link, { ecc: 'M' })
     // Version 10 is 57 modules wide: on a 6 cm wide code, a module is still a millimetre.
     expect(version).toBeLessThanOrEqual(10)

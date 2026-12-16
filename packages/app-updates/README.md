@@ -13,7 +13,7 @@ In a browser there is no native side: looking for updates fails quietly, and a g
 
 ## Installing
 
-From [GitHub's npm registry](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/app-updates) (see `@fionapreroll/p2p`'s README for the `.npmrc`), in a Capacitor 8 app:
+From [GitHub's npm registry](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/app-updates) (see `@fionapreroll/p2p`'s README for the `.npmrc`), in a Capacitor 8 app:
 
 ```bash
 pnpm add @fionapreroll/app-updates
@@ -22,7 +22,7 @@ pnpm add @fionapreroll/app-updates
 Or without logging in, from the file on the version's release:
 
 ```bash
-pnpm add https://github.com/FionaPreroll/vibe-p2pgame/releases/download/app-updates-v0.2.0/fionapreroll-app-updates-0.2.0.tgz
+pnpm add https://github.com/FionaPreroll/p2pgamelib/releases/download/app-updates-v0.2.0/fionapreroll-app-updates-0.2.0.tgz
 ```
 
 Name the app's releases in `capacitor.config.ts`, then sync:

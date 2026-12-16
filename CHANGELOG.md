@@ -13,6 +13,7 @@ All changes players can notice are listed here. The format follows [Keep a Chang
 
 ### Changed
 
+- The game moved with its repository, now FionaPreroll/p2pgamelib: the website is at <https://fionapreroll.github.io/p2pgamelib/>, and the game's links to its source code, the app download and debug reports lead there. The old address no longer gets updates: open the new one once, and add it to the home screen again if you play from there. Saved names and settings stay.
 - The Android app comes out with game versions only: each version is a release of its own on GitHub, and the app's updates offer the next version instead of every new build. The website's link to the app leads to the newest version.
 - Phones with this version and phones with 0.2.0 cannot play together: update both.
 - The connection graph opens the connection details, with a button to the debug report. The debug report also tells what kind of connection each player has, without addresses.
@@ -85,5 +86,5 @@ All changes players can notice are listed here. The format follows [Keep a Chang
 - Joining a game over Bluetooth works on newer Android versions: the app now also asks for Location, which finding games nearby needs. Approximate is enough.
 - After allowing the app to install apps, an update installs right away, without downloading again.
 
-[Unreleased]: https://github.com/FionaPreroll/vibe-p2pgame/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/FionaPreroll/vibe-p2pgame/releases/tag/v0.2.0
+[Unreleased]: https://github.com/FionaPreroll/p2pgamelib/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/FionaPreroll/p2pgamelib/releases/tag/v0.2.0

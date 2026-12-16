@@ -11,7 +11,7 @@ It needs Google Play services on the phone. In a browser, and on phones without 
 
 ## Installing
 
-Like `@fionapreroll/p2p`, from [GitHub's npm registry](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/p2p-nearby) (see its README for the `.npmrc`), in a Capacitor 8 app that has the library:
+Like `@fionapreroll/p2p`, from [GitHub's npm registry](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/p2p-nearby) (see its README for the `.npmrc`), in a Capacitor 8 app that has the library:
 
 ```bash
 pnpm add @fionapreroll/p2p-nearby
@@ -20,7 +20,7 @@ pnpm add @fionapreroll/p2p-nearby
 Or without logging in, from the file on the version's release:
 
 ```bash
-pnpm add https://github.com/FionaPreroll/vibe-p2pgame/releases/download/p2p-nearby-v0.3.0/fionapreroll-p2p-nearby-0.3.0.tgz
+pnpm add https://github.com/FionaPreroll/p2pgamelib/releases/download/p2p-nearby-v0.3.0/fionapreroll-p2p-nearby-0.3.0.tgz
 ```
 
 ```bash

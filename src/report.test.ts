@@ -195,11 +195,11 @@ describe('issueLink', () => {
   it('carries a short report, and asks for a long one to be pasted', () => {
     const short = issueLink('## Report\n- a', 'Paste it here')
     expect(short).toBe(
-      'https://github.com/FionaPreroll/vibe-p2pgame/issues/new?title=Debug%20report&body=%23%23%20Report%0A-%20a',
+      'https://github.com/FionaPreroll/p2pgamelib/issues/new?title=Debug%20report&body=%23%23%20Report%0A-%20a',
     )
     const long = issueLink('x'.repeat(10_000), 'Paste it here')
     expect(long).toBe(
-      'https://github.com/FionaPreroll/vibe-p2pgame/issues/new?title=Debug%20report&body=Paste%20it%20here',
+      'https://github.com/FionaPreroll/p2pgamelib/issues/new?title=Debug%20report&body=Paste%20it%20here',
     )
   })
 })

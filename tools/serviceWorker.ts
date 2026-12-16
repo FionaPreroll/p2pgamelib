@@ -13,7 +13,7 @@ export const WORKER_FILE = 'sw.js'
 export function serviceWorker(): Plugin {
   let outDir = ''
   return {
-    name: 'vibe-p2pgame-service-worker',
+    name: 'p2pgamelib-service-worker',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
@@ -54,7 +54,8 @@ async function filesIn(folder: string): Promise<string[]> {
  * - Installing keeps every file in a cache named after the worker's scope and the version,
  *   fetched past the browser's HTTP cache so that no file of an older version slips in.
  * - Activating removes older versions of this scope only: on a shared origin such as
- *   github.io, other sites' caches stay. It then takes over pages that are already open.
+ *   github.io, other sites' caches stay. It then takes over pages that are already open. The
+ *   caches keep the repository's old name, so that a renamed prefix leaves no old version behind.
  * - Requests inside the scope come from the cache, page loads get index.html, and anything
  *   else goes to the network. Lookups ignore Vary headers: servers such as Vite's vary on the
  *   Origin header, which the game's own module requests carry and the worker's did not.
@@ -62,7 +63,7 @@ async function filesIn(folder: string): Promise<string[]> {
  *   installed, so the next start runs it.
  */
 export function workerSource(files: readonly string[], version: string): string {
-  return `// vibe-p2pgame's service worker, written by tools/serviceWorker.ts during the build.
+  return `// Spark Hunt's service worker, written by tools/serviceWorker.ts during the build.
 const FILES = ${JSON.stringify(files)}
 const SCOPE = self.registration.scope
 const PREFIX = 'vibe-p2pgame ' + SCOPE + ' '

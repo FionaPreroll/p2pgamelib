@@ -23,7 +23,7 @@ export interface License {
  */
 export function licenses(): Plugin {
   return {
-    name: 'vibe-p2pgame-licenses',
+    name: 'p2pgamelib-licenses',
     apply: 'build',
     generateBundle(_, bundle) {
       const ids: string[] = []

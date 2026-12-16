@@ -1,6 +1,6 @@
 Spark Hunt is a game for phones lying side by side, with no internet and no server. Every player steers a glowing dot to the spot they touch and catches sparks, golden ones counting three. A round lasts a minute, and up to eight phones play together.
 
-The phones connect directly to each other: over a shared Wi-Fi, such as a hotspot opened by one of them, after scanning each other's QR codes, or over Bluetooth. The app plays together with the website, https://fionapreroll.github.io/vibe-p2pgame/
+The phones connect directly to each other: over a shared Wi-Fi, such as a hotspot opened by one of them, after scanning each other's QR codes, or over Bluetooth. The app plays together with the website, https://fionapreroll.github.io/p2pgamelib/
 
 * No accounts, no tracking, no ads
 * Works without internet from the first start

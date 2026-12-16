@@ -2,7 +2,7 @@
 
 Peer-to-peer games for phones in the browser: phones on a shared Wi-Fi, typically a hotspot opened by one of them, connect directly over WebRTC data channels, **without internet and without any server**. Instead of a signaling server, they swap their connection offers by scanning QR codes.
 
-It grew out of [Spark Hunt](https://github.com/FionaPreroll/vibe-p2pgame), which uses it, and carries what any such game needs:
+It grew out of [Spark Hunt](https://github.com/FionaPreroll/p2pgamelib), which uses it, and carries what any such game needs:
 
 - **Short codes**: a WebRTC offer or answer packed into about 130 characters, small enough for a QR code a phone reads from another phone's screen.
 - **Connections** with two data channels: `control`, reliable and ordered, and `fast`, unordered and never resent, like UDP.
@@ -12,7 +12,7 @@ It grew out of [Spark Hunt](https://github.com/FionaPreroll/vibe-p2pgame), which
 
 ## Installing
 
-The package is on [GitHub's npm registry](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/p2p), which needs a login even to install. Add an `.npmrc` next to your `package.json`:
+The package is on [GitHub's npm registry](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/p2p), which needs a login even to install. Add an `.npmrc` next to your `package.json`:
 
 ```
 @fionapreroll:registry=https://npm.pkg.github.com
@@ -25,10 +25,10 @@ Set `NODE_AUTH_TOKEN` to a GitHub token with the `read:packages` scope (on your 
 pnpm add @fionapreroll/p2p
 ```
 
-Or without logging in, from the file on the version's release (see its [releases](https://github.com/FionaPreroll/vibe-p2pgame/releases)):
+Or without logging in, from the file on the version's release (see its [releases](https://github.com/FionaPreroll/p2pgamelib/releases)):
 
 ```bash
-pnpm add https://github.com/FionaPreroll/vibe-p2pgame/releases/download/p2p-v0.6.0/fionapreroll-p2p-0.6.0.tgz
+pnpm add https://github.com/FionaPreroll/p2pgamelib/releases/download/p2p-v0.6.0/fionapreroll-p2p-0.6.0.tgz
 ```
 
 It is ESM only, written in TypeScript with its types included, and runs in browsers. The room and the codes also run in Node, for tests.

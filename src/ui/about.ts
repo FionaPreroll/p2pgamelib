@@ -6,7 +6,7 @@ import { h, show } from './dom'
 import { blockNode, inlineNode, link } from './markdownView'
 import { privacyScreen } from './privacy'
 
-export const REPOSITORY = 'https://github.com/FionaPreroll/vibe-p2pgame'
+export const REPOSITORY = 'https://github.com/FionaPreroll/p2pgamelib'
 /** Where players write to, about the game. */
 export const CONTACT = 'fipreroll+app@gmail.com'
 

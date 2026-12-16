@@ -162,7 +162,7 @@ export async function reportSources(): Promise<ReportSources> {
 
 /** A link that opens a new GitHub issue with the report, as far as a link can carry it. */
 export function issueLink(report: string, placeholder: string): string {
-  const base = 'https://github.com/FionaPreroll/vibe-p2pgame/issues/new'
+  const base = 'https://github.com/FionaPreroll/p2pgamelib/issues/new'
   const title = encodeURIComponent('Debug report')
   const full = `${base}?title=${title}&body=${encodeURIComponent(report)}`
   // GitHub turns away links much longer than this: the report is then pasted by hand.

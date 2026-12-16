@@ -4,6 +4,10 @@ All notable changes to `@fionapreroll/p2p` are listed here. The format follows [
 
 ## [Unreleased]
 
+### Changed
+
+- The repository is now FionaPreroll/p2pgamelib: `repository` in `package.json` and the links in the README lead there. Old links still forward.
+
 ## [0.6.2] - 2026-11-05
 
 ### Fixed
@@ -105,12 +109,12 @@ All notable changes to `@fionapreroll/p2p` are listed here. The format follows [
 - Checks for writing parsers, and name cleaning.
 - Connections in memory for tests (`@fionapreroll/p2p/testing`).
 
-[Unreleased]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.6.0...HEAD
-[0.6.0]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.5.0...p2p-v0.6.0
-[0.5.0]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.4.0...p2p-v0.5.0
-[0.4.0]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.3.1...p2p-v0.4.0
-[0.3.1]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.3.0...p2p-v0.3.1
-[0.3.0]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.2.0...p2p-v0.3.0
-[0.2.0]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.1.1...p2p-v0.2.0
-[0.1.1]: https://github.com/FionaPreroll/vibe-p2pgame/compare/p2p-v0.1.0...p2p-v0.1.1
-[0.1.0]: https://github.com/FionaPreroll/vibe-p2pgame/tree/p2p-v0.1.0/packages/p2p
+[Unreleased]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.6.0...HEAD
+[0.6.0]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.5.0...p2p-v0.6.0
+[0.5.0]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.4.0...p2p-v0.5.0
+[0.4.0]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.3.1...p2p-v0.4.0
+[0.3.1]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.3.0...p2p-v0.3.1
+[0.3.0]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.2.0...p2p-v0.3.0
+[0.2.0]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.1.1...p2p-v0.2.0
+[0.1.1]: https://github.com/FionaPreroll/p2pgamelib/compare/p2p-v0.1.0...p2p-v0.1.1
+[0.1.0]: https://github.com/FionaPreroll/p2pgamelib/tree/p2p-v0.1.0/packages/p2p

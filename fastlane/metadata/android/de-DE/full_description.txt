@@ -1,6 +1,6 @@
 Funkenjagd ist ein Spiel für Handys, die nebeneinander liegen, ohne Internet und ohne Server. Alle steuern einen leuchtenden Punkt dorthin, wo sie tippen, und fangen Funken; goldene zählen drei. Eine Runde dauert eine Minute, und bis zu acht Handys spielen zusammen.
 
-Die Handys verbinden sich direkt miteinander: über ein gemeinsames WLAN, etwa einen Hotspot eines der Handys, nachdem sie gegenseitig ihre QR-Codes gescannt haben, oder über Bluetooth. Die App spielt mit der Website zusammen, https://fionapreroll.github.io/vibe-p2pgame/
+Die Handys verbinden sich direkt miteinander: über ein gemeinsames WLAN, etwa einen Hotspot eines der Handys, nachdem sie gegenseitig ihre QR-Codes gescannt haben, oder über Bluetooth. Die App spielt mit der Website zusammen, https://fionapreroll.github.io/p2pgamelib/
 
 * Keine Konten, kein Tracking, keine Werbung
 * Läuft vom ersten Start an ohne Internet

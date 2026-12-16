@@ -9,7 +9,7 @@ import org.junit.Test;
 /** AppUpdaterPlugin's decisions, without Android: see UpdateRules. */
 public class UpdateRulesTest {
 
-    private static final String RELEASES = "https://github.com/FionaPreroll/vibe-p2pgame/releases/";
+    private static final String RELEASES = "https://github.com/FionaPreroll/p2pgamelib/releases/";
 
     @Test
     public void takesOnlyTheReleasesOfOneGitHubRepository() {
@@ -18,13 +18,13 @@ public class UpdateRulesTest {
         for (String releases : new String[] {
             null,
             "",
-            "http://github.com/FionaPreroll/vibe-p2pgame/releases/",
-            "https://github.com/FionaPreroll/vibe-p2pgame/releases",
+            "http://github.com/FionaPreroll/p2pgamelib/releases/",
+            "https://github.com/FionaPreroll/p2pgamelib/releases",
             "https://github.com/FionaPreroll/releases/",
-            "https://github.com/FionaPreroll/vibe-p2pgame/",
-            "https://github.com.example.com/FionaPreroll/vibe-p2pgame/releases/",
+            "https://github.com/FionaPreroll/p2pgamelib/",
+            "https://github.com.example.com/FionaPreroll/p2pgamelib/releases/",
             "https://github.com/FionaPreroll/../releases/",
-            "https://example.com/FionaPreroll/vibe-p2pgame/releases/",
+            "https://example.com/FionaPreroll/p2pgamelib/releases/",
         }) {
             assertFalse(String.valueOf(releases), UpdateRules.soundReleases(releases));
         }
@@ -36,7 +36,7 @@ public class UpdateRulesTest {
         for (String url : new String[] {
             null,
             "",
-            "http://github.com/FionaPreroll/vibe-p2pgame/releases/latest/download/spark-hunt.apk",
+            "http://github.com/FionaPreroll/p2pgamelib/releases/latest/download/spark-hunt.apk",
             "https://github.com/FionaPreroll/other/releases/latest/download/spark-hunt.apk",
             "https://example.com/" + RELEASES,
             RELEASES + "../../other/releases/x.apk",

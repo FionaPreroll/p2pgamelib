@@ -17,7 +17,7 @@ import { settings, updateSettings } from './settings'
  */
 
 /** The newest release's files: `version.json` and `spark-hunt.apk`. */
-export const RELEASE = 'https://github.com/FionaPreroll/vibe-p2pgame/releases/latest/download/'
+export const RELEASE = 'https://github.com/FionaPreroll/p2pgamelib/releases/latest/download/'
 
 let made: AppUpdates | undefined
 

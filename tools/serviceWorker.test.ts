@@ -145,7 +145,7 @@ describe('writeServiceWorker', () => {
   const versionOf = (code: string) => /const CACHE = PREFIX \+ "([0-9a-f]+)"/.exec(code)?.[1]
 
   it('lists the files of a build, without itself and source maps, and versions them', async () => {
-    folder = await mkdtemp(join(tmpdir(), 'vibe-laser-sw-'))
+    folder = await mkdtemp(join(tmpdir(), 'p2pgamelib-sw-'))
     await mkdir(join(folder, 'assets'))
     await writeFile(join(folder, 'index.html'), '<!doctype html>')
     await writeFile(join(folder, 'assets', 'game.js'), 'play()')
@@ -163,7 +163,7 @@ describe('writeServiceWorker', () => {
   })
 
   it('runs as a build plugin once the build is written', async () => {
-    folder = await mkdtemp(join(tmpdir(), 'vibe-laser-sw-'))
+    folder = await mkdtemp(join(tmpdir(), 'p2pgamelib-sw-'))
     await mkdir(join(folder, 'out'))
     await writeFile(join(folder, 'out', 'index.html'), '<!doctype html>')
     const plugin = serviceWorker()

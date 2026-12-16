@@ -1,21 +1,21 @@
-# vibe-p2pgame: Spark Hunt
+# p2pgamelib: Spark Hunt
 
-[![CI](https://github.com/FionaPreroll/vibe-p2pgame/actions/workflows/ci.yml/badge.svg)](https://github.com/FionaPreroll/vibe-p2pgame/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/FionaPreroll/vibe-p2pgame/branch/main/graph/badge.svg)](https://codecov.io/gh/FionaPreroll/vibe-p2pgame)
-[![Android](https://github.com/FionaPreroll/vibe-p2pgame/actions/workflows/android.yml/badge.svg)](https://github.com/FionaPreroll/vibe-p2pgame/actions/workflows/android.yml)
+[![CI](https://github.com/FionaPreroll/p2pgamelib/actions/workflows/ci.yml/badge.svg)](https://github.com/FionaPreroll/p2pgamelib/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/FionaPreroll/p2pgamelib/branch/main/graph/badge.svg)](https://codecov.io/gh/FionaPreroll/p2pgamelib)
+[![Android](https://github.com/FionaPreroll/p2pgamelib/actions/workflows/android.yml/badge.svg)](https://github.com/FionaPreroll/p2pgamelib/actions/workflows/android.yml)
 
 A game for phones lying side by side, with **no internet and no server**. The phones connect directly to each other: over a shared Wi-Fi, typically a hotspot opened by one of them, after swapping their connection offers by **scanning QR codes**; or, in the Android app, over **Bluetooth**.
 
-- **Play in the browser:** <https://fionapreroll.github.io/vibe-p2pgame/>
-- **Android app:** [`spark-hunt.apk`](https://github.com/FionaPreroll/vibe-p2pgame/releases/latest/download/spark-hunt.apk), always the newest version (see [Android app](#android-app))
+- **Play in the browser:** <https://fionapreroll.github.io/p2pgamelib/>
+- **Android app:** [`spark-hunt.apk`](https://github.com/FionaPreroll/p2pgamelib/releases/latest/download/spark-hunt.apk), always the newest version (see [Android app](#android-app))
 
 The networking is a library of its own, for other games to use too, Bluetooth for Android apps a second one, and updates of Android apps from their releases a third, all published on GitHub's npm registry:
 
-| Library                                                       | What                                                                               | Published                                                                            |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [`@fionapreroll/p2p`](packages/p2p/README.md)                 | Codes, WebRTC, connections over any transport, rooms, QR codes                     | [GitHub Packages](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/p2p)         |
-| [`@fionapreroll/p2p-nearby`](packages/p2p-nearby/README.md)   | Bluetooth in Android apps made with Capacitor, through Google's Nearby Connections | [GitHub Packages](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/p2p-nearby)  |
-| [`@fionapreroll/app-updates`](packages/app-updates/README.md) | Updates of Android apps made with Capacitor, from their own GitHub release         | [GitHub Packages](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/app-updates) |
+| Library                                                       | What                                                                               | Published                                                                          |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`@fionapreroll/p2p`](packages/p2p/README.md)                 | Codes, WebRTC, connections over any transport, rooms, QR codes                     | [GitHub Packages](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/p2p)         |
+| [`@fionapreroll/p2p-nearby`](packages/p2p-nearby/README.md)   | Bluetooth in Android apps made with Capacitor, through Google's Nearby Connections | [GitHub Packages](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/p2p-nearby)  |
+| [`@fionapreroll/app-updates`](packages/app-updates/README.md) | Updates of Android apps made with Capacitor, from their own GitHub release         | [GitHub Packages](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/app-updates) |
 
 <table>
   <tr>
@@ -125,7 +125,7 @@ Spark Hunt has no accounts, no server of its own, no advertising and no tracking
 
 ### In the browser
 
-Open <https://fionapreroll.github.io/vibe-p2pgame/> once while online. A service worker keeps all of its files, so afterwards it also starts on a hotspot without internet, and browsers can install it as an app. Phones open the camera only on HTTPS pages, as GitHub Pages serves it.
+Open <https://fionapreroll.github.io/p2pgamelib/> once while online. A service worker keeps all of its files, so afterwards it also starts on a hotspot without internet, and browsers can install it as an app. Phones open the camera only on HTTPS pages, as GitHub Pages serves it.
 
 ### Android app
 
@@ -137,7 +137,7 @@ The same game, packed into an Android app with [Capacitor](https://capacitorjs.c
 - **The back button** goes back as the screen's own ← does and closes dialogs; during a game it does nothing, so a slip of the thumb cannot end it; on the start screen it leaves the app.
 - **Updates in the app**, if you agree at its first start or switch them on in the settings: at every start, the app looks for a newer build and offers to install it; _Look for a new version now_ in the settings looks at once. The dialog says how large the download is, and warns when the phone is on mobile data or another metered connection. While downloading, it shows the progress; **Pause** stops, and the download goes on where it stopped, also after the app was closed. Android asks before installing; the first time, it wants you to allow the app to install apps: the app opens that setting, and goes on installing by itself when you come back, without downloading again. The app hands the update to Android as an installer session, which reports back: the dialog says when Android waits for your confirmation, and if Android's installer does not open, or the update was not installed, it says so and offers to try again.
 
-**Installing:** download [`spark-hunt.apk`](https://github.com/FionaPreroll/vibe-p2pgame/releases/latest/download/spark-hunt.apk) from the [newest release](https://github.com/FionaPreroll/vibe-p2pgame/releases/latest), _Spark Hunt x.y.z_, and open it on the phone; Android asks once to allow installing apps from that source. A newer version installs over the older one and keeps the game's settings.
+**Installing:** download [`spark-hunt.apk`](https://github.com/FionaPreroll/p2pgamelib/releases/latest/download/spark-hunt.apk) from the [newest release](https://github.com/FionaPreroll/p2pgamelib/releases/latest), _Spark Hunt x.y.z_, and open it on the phone; Android asks once to allow installing apps from that source. A newer version installs over the older one and keeps the game's settings.
 
 Each game version is a release build, signed with the app's own key, which only CI holds (see [Releasing the Android app](#releasing-the-android-app)). It is made for the [F-Droid repository](https://github.com/FionaPreroll/fdroid) too, not for the Play Store, which does not allow apps that update themselves.
 
@@ -180,7 +180,7 @@ Browsers cannot do this: Web Bluetooth can only connect to devices, and a web pa
 
 - **Versions:** phones update the game in the background, so a host and a player may run different versions. `hello` and `welcome` carry two versions, the room's own (`ROOM_PROTOCOL` in the library) and the game's (`PROTOCOL` in `src/net/protocol.ts`). If either differs, the player is not let in and both phones say so.
 - **Rejoining** (`Seats` in the library, `src/session/saved.ts`): a phone that closes, fails or stays silent for 8 seconds is dropped, but its seat is kept under its browser's token, and the game keeps its score. A `hello` with that token gets the same id back, and with it the score. If the same browser says hello while its old connection has not timed out yet, the old one is dropped first. The host saves the seats every 2 seconds and when the page is hidden; when it ends the game, it sends `bye`.
-- **Storage** (`src/storage.ts`, `src/settings.ts`): everything lives in `localStorage` under the `vibe-p2pgame:` prefix. Every stored value is checked on reading, and an invalid value falls back to its default.
+- **Storage** (`src/storage.ts`, `src/settings.ts`): everything lives in `localStorage` under the `vibe-p2pgame:` prefix, the repository's old name, kept so that saved settings survive its rename. Every stored value is checked on reading, and an invalid value falls back to its default.
 - **App updates** ([`@fionapreroll/app-updates`](packages/app-updates/README.md), used by `src/updates.ts` and `src/ui/updates.ts`; the releases it may read from are in `capacitor.config.ts`): the release holds `version.json` beside the APK, naming its build and its signer. The app compares it with its own build number, the APK's `versionCode`; CI sets both from the version, MAJOR·10000 + MINOR·100 + PATCH (0.3.0 is 300).
 
 ## Security
@@ -332,7 +332,7 @@ To bring them up to date, run **Update screenshots** in the Actions tab (`.githu
 1. Move the entries under `## [Unreleased]` in the library's `CHANGELOG.md` to a new `## [x.y.z] - YYYY-MM-DD` section, set `"version"` in its `package.json` to the same, raise the game's dependency on it in the root `package.json` to `workspace:^x.y.z` (`tools/libraries.test.ts` fails until it is), run `pnpm install`, and bring that to `main`.
 2. In the Actions tab, run **Publish p2p** on `main`, choosing the library. It checks that the version is new and in the changelog, runs every check, publishes the package, and then tags the commit `p2p-vx.y.z`, `p2p-nearby-vx.y.z` or `app-updates-vx.y.z`. Pushing such a tag yourself publishes too, once it matches the version in the library's `package.json`.
 
-Each version is also a file on a release of its own (`p2p-vx.y.z`, `p2p-nearby-vx.y.z`, `app-updates-vx.y.z`, never marked latest), which games can install without logging in to GitHub's registry. Games that use the libraries install them as their READMEs describe ([`@fionapreroll/p2p`](packages/p2p/README.md), [`@fionapreroll/p2p-nearby`](packages/p2p-nearby/README.md), [`@fionapreroll/app-updates`](packages/app-updates/README.md)), with a token that may read packages. Their published versions are listed on the packages' pages: [`@fionapreroll/p2p`](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/p2p) [`@fionapreroll/p2p-nearby`](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/p2p-nearby) and [`@fionapreroll/app-updates`](https://github.com/FionaPreroll/vibe-p2pgame/pkgs/npm/app-updates).
+Each version is also a file on a release of its own (`p2p-vx.y.z`, `p2p-nearby-vx.y.z`, `app-updates-vx.y.z`, never marked latest), which games can install without logging in to GitHub's registry. Games that use the libraries install them as their READMEs describe ([`@fionapreroll/p2p`](packages/p2p/README.md), [`@fionapreroll/p2p-nearby`](packages/p2p-nearby/README.md), [`@fionapreroll/app-updates`](packages/app-updates/README.md)), with a token that may read packages. Their published versions are listed on the packages' pages: [`@fionapreroll/p2p`](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/p2p) [`@fionapreroll/p2p-nearby`](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/p2p-nearby) and [`@fionapreroll/app-updates`](https://github.com/FionaPreroll/p2pgamelib/pkgs/npm/app-updates).
 
 ## Known limits
 

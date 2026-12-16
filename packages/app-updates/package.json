@@ -7,7 +7,7 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/FionaPreroll/vibe-p2pgame.git",
+    "url": "https://github.com/FionaPreroll/p2pgamelib.git",
     "directory": "packages/app-updates"
   },
   "exports": {

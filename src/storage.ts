@@ -2,6 +2,7 @@
  * The browser's local storage, under keys of this game only. Reading and writing never throw:
  * private browsing, a full disk or blocked storage only mean that nothing is remembered.
  */
+// The repository's old name: kept since its rename, so that what phones saved is not lost.
 const PREFIX = 'vibe-p2pgame:'
 
 export function readJson(key: string): unknown {

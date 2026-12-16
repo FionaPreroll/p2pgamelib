@@ -22,7 +22,7 @@ pnpm add @fionapreroll/app-updates
 Or without logging in, from the file on the version's release:
 
 ```bash
-pnpm add https://github.com/FionaPreroll/vibe-p2pgame/releases/download/app-updates-v0.1.0/fionapreroll-app-updates-0.1.0.tgz
+pnpm add https://github.com/FionaPreroll/vibe-p2pgame/releases/download/app-updates-v0.2.0/fionapreroll-app-updates-0.2.0.tgz
 ```
 
 Name the app's releases in `capacitor.config.ts`, then sync:

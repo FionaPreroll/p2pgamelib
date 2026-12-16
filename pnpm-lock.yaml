@@ -179,7 +179,7 @@ importers:
         specifier: ^8.6.0
         version: 8.6.0
       '@fionapreroll/app-updates':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.2.0
         version: link:packages/app-updates
       '@fionapreroll/p2p':
         specifier: workspace:^0.6.2

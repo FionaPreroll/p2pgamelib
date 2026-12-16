@@ -120,4 +120,24 @@ public class UpdateRulesTest {
         assertEquals("INSTALL_FAILED", UpdateRules.shortMessage("INSTALL_FAILED"));
         assertEquals(200, UpdateRules.shortMessage(new String(new char[500]).replace('\0', 'x')).length());
     }
+
+    @Test
+    public void namesACertificateAsTheReleaseDoes() {
+        assertEquals("", UpdateRules.sha256Hex(null));
+        assertEquals("00ff7f80", UpdateRules.sha256Hex(new byte[] {0, -1, 127, -128}));
+        assertEquals(64, UpdateRules.sha256Hex(new byte[32]).length());
+    }
+
+    @Test
+    public void refusesOnlyAnApkKnownToBeSignedWithAnotherKey() {
+        String old = new String(new char[64]).replace('\0', 'a');
+        String fresh = new String(new char[64]).replace('\0', 'b');
+        assertTrue(UpdateRules.signerChanged(old, fresh));
+        assertFalse(UpdateRules.signerChanged(old, old));
+        // Where Android cannot say, its installer decides.
+        assertFalse(UpdateRules.signerChanged("", fresh));
+        assertFalse(UpdateRules.signerChanged(old, ""));
+        assertFalse(UpdateRules.signerChanged(null, fresh));
+        assertFalse(UpdateRules.signerChanged(old, null));
+    }
 }

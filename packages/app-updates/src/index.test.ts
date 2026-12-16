@@ -2,13 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const { AppUpdates, parseInstallEvent, parseProgress, parseRelease, updateOnStart } = await import(
-  './index.ts'
-)
+const { AppUpdates, parseInstallEvent, parseProgress, parseRelease, signerChanged, updateOnStart } =
+  await import('./index.ts')
 const { FakeUpdater } = await import('./testing.ts')
 
 const RELEASES = 'https://github.com/example/game/releases/latest/download/'
-const release = { build: 7, commit: '0123abc', size: null }
+const release = { build: 7, commit: '0123abc', size: null, signer: null }
+/** Two signing certificates' SHA-256: the app's old key and its new one. */
+const OLD_KEY = 'a'.repeat(64)
+const NEW_KEY = `${'b'.repeat(63)}c`
 
 /** The app installed is build 5, the release build 7. */
 function setup(change: (fake: InstanceType<typeof FakeUpdater>) => void = () => {}) {
@@ -67,6 +69,24 @@ describe('parseRelease', () => {
   })
 })
 
+describe('the signer', () => {
+  it('takes a sound SHA-256 from version.json, and goes without it if not', () => {
+    expect(parseRelease({ build: 7, commit: '0123abc', signer: NEW_KEY })?.signer).toBe(NEW_KEY)
+    for (const signer of [OLD_KEY.toUpperCase(), 'ab:cd', 'a'.repeat(63), 64, null]) {
+      expect(parseRelease({ build: 7, commit: '0123abc', signer })).toEqual(release)
+    }
+  })
+
+  it('counts as changed only when the app and the release both name theirs, and they differ', () => {
+    const signed = { ...release, signer: NEW_KEY }
+    expect(signerChanged(OLD_KEY, signed)).toBe(true)
+    expect(signerChanged(NEW_KEY, signed)).toBe(false)
+    expect(signerChanged(undefined, signed)).toBe(false)
+    expect(signerChanged('garbage', signed)).toBe(false)
+    expect(signerChanged(OLD_KEY, release)).toBe(false)
+  })
+})
+
 describe('check', () => {
   it('says whether there is a newer build, the app is up to date, or it could not look', async () => {
     const { updates, fake, lines } = setup()
@@ -87,6 +107,26 @@ describe('check', () => {
       expect(await updates.available()).toBeNull()
     }
   })
+
+  it('tells a newer build signed with another key apart, which the player installs anew', async () => {
+    const { updates, fake, lines } = setup((fake) => {
+      fake.installedSigner = OLD_KEY
+      fake.release = `{"build":7,"commit":"0123abc","signer":"${NEW_KEY}"}`
+    })
+    const signed = { ...release, signer: NEW_KEY }
+    expect(await updates.check()).toEqual({ kind: 'reinstall', release: signed, installed: 5 })
+    expect(lines).toContain('the release is signed with another key')
+    expect(await updates.available()).toEqual(signed)
+    // Not newer: nothing to say, whatever its key.
+    fake.installedBuild = 7
+    expect(await updates.check()).toEqual({ kind: 'current', installed: 7 })
+    // The same key, or one the app or the release does not name: a plain update.
+    fake.installedBuild = 5
+    fake.installedSigner = NEW_KEY
+    expect((await updates.check()).kind).toBe('newer')
+    fake.installedSigner = undefined
+    expect((await updates.check()).kind).toBe('newer')
+  })
 })
 
 describe('install', () => {
@@ -104,6 +144,26 @@ describe('install', () => {
       { done: 1000, total: 1000 },
     ])
     expect(fake.listening('progress')).toBe(0)
+  })
+
+  it('downloads nothing that is signed with another key, as Android would refuse it', async () => {
+    const { updates, fake, lines } = setup((fake) => {
+      fake.installedSigner = OLD_KEY
+    })
+    expect(await updates.install({ ...release, signer: NEW_KEY }, () => {})).toBe('reinstall')
+    expect(fake.count('download')).toBe(0)
+    expect(fake.count('install')).toBe(0)
+    expect(lines).toContain('not installed: the release is signed with another key')
+  })
+
+  it('hands nothing to the installer that the native side finds signed with another key', async () => {
+    // A release that does not name its signer: the downloaded APK tells.
+    const { updates, fake } = setup((fake) => {
+      fake.installedSigner = OLD_KEY
+      fake.apkSigner = NEW_KEY
+    })
+    expect(await updates.install(release, () => {})).toBe('reinstall')
+    expect(fake.count('download')).toBe(1)
   })
 
   it('reads only sound progress events', async () => {
@@ -246,7 +306,11 @@ describe('updateOnStart', () => {
       },
     }
   }
-  const dialogs = (answer: boolean) => ({ ask: vi.fn(async () => answer), offer: vi.fn() })
+  const dialogs = (answer: boolean) => ({
+    ask: vi.fn(async () => answer),
+    offer: vi.fn(),
+    reinstall: vi.fn(),
+  })
 
   it('asks once at the first start, and looks only if the player says yes', async () => {
     const { updates } = setup()
@@ -271,6 +335,22 @@ describe('updateOnStart', () => {
     expect(no.offer).not.toHaveBeenCalled()
     expect(fake.count('fetchText')).toBe(0)
     expect(first.state).toEqual({ asked: true, enabled: false })
+  })
+
+  it('tells the player to install anew a newer build signed with another key', async () => {
+    const { updates } = setup((fake) => {
+      fake.installedSigner = OLD_KEY
+      fake.release = `{"build":7,"commit":"0123abc","signer":"${NEW_KEY}"}`
+    })
+    const on = choice({ asked: true, enabled: true }).choice
+    const both = dialogs(true)
+    await updateOnStart(updates, on, both)
+    expect(both.reinstall).toHaveBeenCalledWith({ ...release, signer: NEW_KEY })
+    expect(both.offer).not.toHaveBeenCalled()
+    // A game without that dialog offers the update, which then says so.
+    const offerOnly = { ask: vi.fn(async () => true), offer: vi.fn() }
+    await updateOnStart(updates, on, offerOnly)
+    expect(offerOnly.offer).toHaveBeenCalledWith({ ...release, signer: NEW_KEY })
   })
 
   it('offers nothing when the app is up to date', async () => {

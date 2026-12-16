@@ -3,7 +3,7 @@ package io.github.fionapreroll.appupdates;
 /**
  * What AppUpdaterPlugin decides, in plain Java without Android, so that JUnit tests it on any
  * computer: which releases an app may name, where it may read and download from, how a download goes on where it stopped, its
- * limits, how often it tells its progress, and what Android's installer answered.
+ * limits, how often it tells its progress, whether an APK is signed with another key, and what Android's installer answered.
  */
 final class UpdateRules {
 
@@ -111,6 +111,26 @@ final class UpdateRules {
             default:
                 return "failure";
         }
+    }
+
+    /**
+     * The SHA-256 of a signing certificate as the release names it (`apksigner verify
+     * --print-certs`, version.json): lowercase hex, or "" for none.
+     */
+    static String sha256Hex(byte[] digest) {
+        if (digest == null) return "";
+        StringBuilder hex = new StringBuilder(digest.length * 2);
+        for (byte b : digest) hex.append(String.format("%02x", b & 0xff));
+        return hex.toString();
+    }
+
+    /**
+     * Whether a downloaded APK is signed with another key than the app installed, so that Android
+     * would refuse to install it over the app: only when both are known, as the installer decides
+     * otherwise.
+     */
+    static boolean signerChanged(String installed, String apk) {
+        return installed != null && !installed.isEmpty() && apk != null && !apk.isEmpty() && !installed.equals(apk);
     }
 
     /** Android's message, short enough for the dialog. */

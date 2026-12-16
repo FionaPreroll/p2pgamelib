@@ -1,6 +1,6 @@
 {
   "name": "@fionapreroll/app-updates",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Updates for Android apps made with Capacitor, from the app's own GitHub release: looks for a newer build, downloads it with pause and resume, and hands it to Android's installer.",
   "license": "UNLICENSED",
   "type": "module",

@@ -2,9 +2,11 @@ import type { AppUpdates, InstallResult, Progress, Release } from './index.ts'
 
 /**
  * The dialogs of an app's updates, in the page: the question at the first start, and the offer
- * of a newer version, which downloads, pauses, resumes and installs it. Games bring their own
+ * of a newer version, which downloads, pauses, resumes and installs it, and the news that a newer
+ * version has to be installed anew, as it is signed with another key. Games bring their own
  * texts, in their own languages, and their own styles: the dialog is a `.modal.update` holding a
- * `.card`, with `.buttons` (the first one closes it), a `.warning`, a `progress` and a `.status`.
+ * `.card`, with `.buttons` (the first one closes it), a `.warning`, a `progress` and a `.status`;
+ * the link to the release page is an `a.button.primary`.
  */
 
 /** Every text the dialogs show, by key; `{name}` marks where a value goes. */
@@ -34,12 +36,14 @@ export type UpdateTextKey =
   | 'updateNoInstaller'
   | 'updatePermission'
   | 'updateFailed'
+  | 'updateReinstall'
+  | 'updateOpenRelease'
 
 /**
  * The game's texts: `text(key, values)` gives the text in the player's language with the values
  * filled in. The values are `build` (updateReady), `size` (updateSize), `percent` and `size`
- * (updateContinues), `done`, `total` and `percent` (updateProgress), `percent` (updatePaused)
- * and `message` (updateInstallFailed).
+ * (updateContinues), `done`, `total` and `percent` (updateProgress), `percent` (updatePaused),
+ * `message` (updateInstallFailed) and `build` (updateReinstall).
  */
 export type UpdateTexts = (key: UpdateTextKey, values?: Record<string, string | number>) => string
 
@@ -51,6 +55,11 @@ export interface DialogOptions {
    * game's back button, for example.
    */
   readonly opened?: (modal: HTMLElement, close: () => void) => void
+  /**
+   * The page of the app's release, where players download the APK themselves: linked when a
+   * newer version has to be installed anew (`updateOpenRelease`).
+   */
+  readonly releasePage?: string
 }
 
 /** How long Android's installer has to say something before the player may try again. */
@@ -104,6 +113,8 @@ export function offerUpdate(
   const status = element('p', '', 'status')
   status.setAttribute('role', 'status')
   const later = button(text('updateLater'), () => close())
+  const page = releaseLink(text, options)
+  page.hidden = true
   const pause = button(text('updatePause'), () => {
     pause.disabled = true
     void updates.pause()
@@ -131,6 +142,16 @@ export function offerUpdate(
   const showResult = (result: InstallResult, done = 0) => {
     running = false
     pause.hidden = true
+    if (result === 'reinstall') {
+      // Android would refuse it: the player has to uninstall the app and install it anew.
+      install.hidden = true
+      bar.hidden = true
+      warning.hidden = true
+      note.hidden = true
+      status.textContent = text('updateReinstall', { build: release.build })
+      page.hidden = !options.releasePage
+      return
+    }
     install.hidden = result === 'installing'
     install.disabled = false
     install.textContent = text(result === 'permission' ? 'updateInstall' : 'updateResume')
@@ -229,7 +250,7 @@ export function offerUpdate(
     warning,
     bar,
     status,
-    element('div', '', 'buttons', later, pause, install),
+    element('div', '', 'buttons', later, pause, install, page),
   )
   options.opened?.(modal, close)
 
@@ -259,6 +280,37 @@ export function offerUpdate(
     }
   })()
   return modal
+}
+
+/**
+ * A newer version that Android will not install over the app, as it is signed with another key,
+ * as after the app moved to a new one: the player has to uninstall the app and install the new
+ * version from the release page (`releasePage` in the options), losing what the app kept.
+ */
+export function offerReinstall(
+  release: Release,
+  text: UpdateTexts,
+  options: DialogOptions = {},
+): HTMLElement {
+  const close = () => modal.remove()
+  const page = releaseLink(text, options)
+  page.hidden = !options.releasePage
+  const modal = dialog(
+    element('h2', text('updatesTitle')),
+    element('p', text('updateReinstall', { build: release.build })),
+    element('div', '', 'buttons', button(text('updateLater'), close), page),
+  )
+  options.opened?.(modal, close)
+  return modal
+}
+
+/** The link to the release page, opened outside the app. */
+function releaseLink(text: UpdateTexts, options: DialogOptions): HTMLAnchorElement {
+  const link = element('a', text('updateOpenRelease'), 'button primary')
+  link.href = options.releasePage ?? ''
+  link.target = '_blank'
+  link.rel = 'noopener'
+  return link
 }
 
 /** Bytes as players read them: "12.6 MB", "128 MB". */

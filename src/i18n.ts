@@ -114,6 +114,9 @@ const en = {
   updatePermission:
     'Allow Spark Hunt to install apps in the settings that have just opened, then come back: installing goes on by itself.',
   updateFailed: 'The download stopped. Try again: it goes on where it stopped.',
+  updateReinstall:
+    'Build {build} is signed with a new key, and Android installs it only after you uninstall this app: uninstall Spark Hunt, then download it anew from the release page. Its settings are lost.',
+  updateOpenRelease: 'Open the download page',
   liveCamera: 'Back to the live camera',
   readingPhoto: 'Reading the photo…',
   photoNoCode:
@@ -398,6 +401,9 @@ const de: Record<TextKey, string> = {
     'Erlaube Funkenjagd in den eben geöffneten Einstellungen, Apps zu installieren, und komm dann zurück: Die Installation geht von selbst weiter.',
   updateFailed:
     'Der Download hat aufgehört. Versuch es noch einmal: Er geht dort weiter, wo er aufhörte.',
+  updateReinstall:
+    'Build {build} ist mit einem neuen Schlüssel signiert, und Android installiert ihn erst, wenn du diese App deinstallierst: Deinstalliere Funkenjagd und lade sie dann von der Release-Seite neu herunter. Ihre Einstellungen gehen dabei verloren.',
+  updateOpenRelease: 'Download-Seite öffnen',
   liveCamera: 'Zurück zur Live-Kamera',
   readingPhoto: 'Lese das Foto…',
   photoNoCode:

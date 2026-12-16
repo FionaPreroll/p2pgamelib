@@ -10,6 +10,7 @@ const { handleBack, setBackAction } = await import('../back')
 const { setLanguage } = await import('../i18n')
 const { forgetSettings, settings } = await import('../settings')
 const { RELEASE } = await import('../updates')
+const { APP_RELEASE } = await import('./home')
 const { offer, offerUpdates } = await import('./updates')
 
 /**
@@ -17,7 +18,7 @@ const { offer, offerUpdates } = await import('./updates')
  * in Spark Hunt's words and language, and closed by Android's back button.
  */
 
-const release = { build: 9, commit: 'abc1234', size: 20_000_000 }
+const release = { build: 9, commit: 'abc1234', size: 20_000_000, signer: null }
 const dialog = () => document.querySelector<HTMLElement>('.modal')
 const settle = () => vi.advanceTimersByTimeAsync(0)
 function button(name: string): HTMLButtonElement {
@@ -56,6 +57,24 @@ describe('the question at the first start', () => {
     // Build 7 is out: offered, in Spark Hunt's words.
     expect(dialog()?.textContent).toContain('A new version of Spark Hunt is ready (build 7).')
     expect(fake.count('fetchText')).toBe(1)
+  })
+
+  it('tells the player to install anew a version signed with a new key, with the page to get it', async () => {
+    const { updates, fake } = setup()
+    fake.installedSigner = 'a'.repeat(64)
+    fake.release = `{"build":7,"commit":"0123abc","signer":"${'b'.repeat(64)}"}`
+    const starting = offerUpdates(updates)
+    await settle()
+    button('Yes, look').click()
+    await starting
+    await settle()
+    expect(dialog()?.textContent).toContain('Build 7 is signed with a new key')
+    const link = dialog()?.querySelector<HTMLAnchorElement>('a.button')
+    expect(link?.href).toBe(APP_RELEASE)
+    expect(link?.textContent).toBe('Open the download page')
+    expect(fake.count('download')).toBe(0)
+    handleBack(() => {})
+    expect(dialog()).toBeNull()
   })
 
   it('takes Android’s back button as no', async () => {

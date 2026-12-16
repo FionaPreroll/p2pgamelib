@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const { AppUpdates } = await import('./index.ts')
-const { askAboutUpdates, formatBytes, offerUpdate } = await import('./dialog.ts')
+const { askAboutUpdates, formatBytes, offerReinstall, offerUpdate } = await import('./dialog.ts')
 const { FakeUpdater } = await import('./testing.ts')
 type UpdateTextKey = import('./dialog.ts').UpdateTextKey
 type Network = import('./index.ts').Network
@@ -40,12 +40,16 @@ const TEXTS: Record<UpdateTextKey, string> = {
   updateNoInstaller: 'Android’s installer did not open. Tap Install to try again.',
   updatePermission: 'Allow the game to install apps in the settings, then come back.',
   updateFailed: 'The download stopped. Try again: it goes on where it stopped.',
+  updateReinstall: 'Build {build} is signed with a new key: uninstall the app and install it anew.',
+  updateOpenRelease: 'Download page',
 }
 const text = (key: UpdateTextKey, values: Record<string, string | number> = {}) =>
   TEXTS[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''))
 
 const MB = 1_000_000
-const release = { build: 9, commit: 'abc1234', size: 20 * MB }
+const release = { build: 9, commit: 'abc1234', size: 20 * MB, signer: null }
+const PAGE = 'https://github.com/example/game/releases/tag/android-latest'
+const link = () => dialog()?.querySelector<HTMLAnchorElement>('a.button')
 
 /** The game's back button: closes the dialog opened last, as its first button does. */
 let closers: (() => void)[] = []
@@ -357,5 +361,44 @@ describe('the update dialog', () => {
     expect(dialog()).toBeNull()
     // Nothing was running: nothing to pause.
     expect(fake.native.pauseDownload).not.toHaveBeenCalled()
+  })
+})
+
+describe('a version to install anew', () => {
+  it('says why, and links the release page, which opens outside the app', () => {
+    offerReinstall(release, text, { opened, releasePage: PAGE })
+    expect(dialog()?.textContent).toContain('Build 9 is signed with a new key')
+    expect(link()?.hidden).toBe(false)
+    expect(link()?.href).toBe(PAGE)
+    expect(link()?.target).toBe('_blank')
+    expect(link()?.textContent).toBe('Download page')
+    back()
+    expect(dialog()).toBeNull()
+  })
+
+  it('shows no link without a release page', () => {
+    offerReinstall(release, text)
+    expect(link()?.hidden).toBe(true)
+    button('Later').click()
+    expect(dialog()).toBeNull()
+  })
+
+  it('turns the offer into it when the downloaded APK is signed with another key', async () => {
+    const fake = setup()
+    fake.native.installedSigner = 'a'.repeat(64)
+    fake.native.apkSigner = 'b'.repeat(64)
+    offerUpdate(fake.updates, release, text, { opened, releasePage: PAGE })
+    await settle()
+    expect(link()?.hidden).toBe(true)
+    button('Download').click()
+    await settle()
+    fake.finish()
+    await settle()
+    expect(status()).toBe(
+      'Build 9 is signed with a new key: uninstall the app and install it anew.',
+    )
+    expect(buttons()).toEqual(['Later'])
+    expect(bar()?.hidden).toBe(true)
+    expect(link()?.hidden).toBe(false)
   })
 })

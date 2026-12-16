@@ -9,10 +9,11 @@ import { isApp } from './native'
 import { settings, updateSettings } from './settings'
 
 /**
- * In-app updates for the Android app, from the release "Spark Hunt for Android", which CI
- * replaces with every build of main: `@fionapreroll/app-updates` does the work, with the
- * release named here and in capacitor.config.ts. Only in the app, and only when the player has
- * switched it on: see the settings.
+ * In-app updates for the Android app, from the newest game version: the release marked latest,
+ * which .github/workflows/android-release.yml publishes from the version's tag.
+ * `@fionapreroll/app-updates` does the work, with the release named here and in
+ * capacitor.config.ts. Only in the app, and only when the player has switched it on: see the
+ * settings.
  */
 
 /** The newest release's files: `version.json` and `spark-hunt.apk`. */

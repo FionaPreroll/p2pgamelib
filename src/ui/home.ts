@@ -4,9 +4,8 @@ import { type HostedGame, hostedGame, type JoinedGame, joinedGame } from '../ses
 import { settings, updateSettings } from '../settings'
 import { h, show } from './dom'
 
-/** The release of the Android app, with the APK and how to install it. */
-export const APP_RELEASE =
-  'https://github.com/FionaPreroll/vibe-p2pgame/releases/tag/android-latest'
+/** The newest version of the Android app, with the APK and how to install it. */
+export const APP_RELEASE = 'https://github.com/FionaPreroll/vibe-p2pgame/releases/latest'
 
 /** The website offers the app on Android phones only, where it runs. */
 function offerApp(): boolean {

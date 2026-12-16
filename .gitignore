@@ -6,3 +6,7 @@ playwright-report
 *.local
 packages/*/android/build
 packages/*/android/.gradle
+# Signing keys never go into the repository.
+*.jks
+*.keystore
+*.p12

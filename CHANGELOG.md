@@ -4,6 +4,8 @@ All changes players can notice are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Added
 
 - The debug report says how many messages the Bluetooth plugin dropped: while a connection was busy, and beyond what it takes from another phone a second.
@@ -86,5 +88,6 @@ All changes players can notice are listed here. The format follows [Keep a Chang
 - Joining a game over Bluetooth works on newer Android versions: the app now also asks for Location, which finding games nearby needs. Approximate is enough.
 - After allowing the app to install apps, an update installs right away, without downloading again.
 
-[Unreleased]: https://github.com/FionaPreroll/p2pgamelib/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/FionaPreroll/p2pgamelib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/FionaPreroll/p2pgamelib/releases/tag/v0.3.0
 [0.2.0]: https://github.com/FionaPreroll/p2pgamelib/releases/tag/v0.2.0
